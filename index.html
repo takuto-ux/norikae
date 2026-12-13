@@ -13,6 +13,13 @@
 :root{--g:#004d36;--g2:#00704f;--bg:#f1f4f2;--card:#fff;--tx:#1b2621;--sub:#6d7c75;--line:#e2e8e4;--soft:#e8f2ed;--seg:#e2e9e5;--acc:#004d36;--org:#e8780c;--orgbg:#fdeedf;--blue:#2b6cd4;--bluebg:#e6eefb;--star:#b07d00;--starbg:#fff3c4;--r:14px}
 [data-theme=dark]{--bg:#0b1210;--card:#16201c;--tx:#e4ece8;--sub:#8fa199;--line:#24312b;--soft:#1f2e28;--seg:#0f1714;--acc:#7fdcb0;--org:#ffa957;--orgbg:#3a2614;--blue:#6aa5ff;--bluebg:#18263d;--star:#f0dc85;--starbg:#3a3313;color-scheme:dark}
 [hidden]{display:none!important}
+.login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.login .box{background:var(--card);border-radius:18px;padding:24px 20px;width:100%;max-width:340px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.login .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--acc)}
+.login input{display:block;width:100%;margin:14px 0 8px;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--tx)}
+.login .go{width:100%;padding:12px;border-radius:10px;background:var(--g2);color:#fff;font-weight:700}
+.login .go:disabled{opacity:.6}
+#loginErr{color:#d23b3b;font-size:13px;min-height:18px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
@@ -64,6 +71,16 @@ button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
 </style>
 </head>
 <body>
+<section class="login" id="login" hidden>
+  <div class="box">
+    <span class="pill">NORIKAE</span>
+    <div style="margin-top:14px;font-weight:700">小山⇔御茶ノ水</div>
+    <div style="margin-top:4px;color:var(--sub);font-size:14px">パスワードを入力してください</div>
+    <input id="pw" type="password" placeholder="パスワード" autocomplete="current-password">
+    <div id="loginErr"></div>
+    <button id="loginBtn" class="go">開く</button>
+  </div>
+</section>
 <header class="hd">
   <div class="hrow"><h1>小山 ⇔ 御茶ノ水</h1>
     <div class="tseg" id="themeSeg"><button data-th="light">ライト</button><button data-th="dark">ダーク</button></div></div>
@@ -241,6 +258,29 @@ $('timeIn').addEventListener('change', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 setInterval(() => { if (fixedTime == null) render(); }, 30000);
 render();
+// パスワード：家計簿と同じパスワードを家計簿のサーバーで確かめる
+const AUTH_URL = 'https://script.google.com/macros/s/AKfycbxun63HIuJEJAHTD-oKqFPUeA3V8JOKW_i60QUrsazt00p09N9lTzRxSiqHvYXJLqgDGA/exec';
+async function checkPw(pw){
+  const res = await fetch(AUTH_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'ping', pass: pw }) });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'パスワードが違います');
+}
+function showLogin(){ $('login').hidden = false; setTimeout(() => $('pw').focus(), 50); }
+async function doLogin(){
+  const pw = $('pw').value; if (!pw) return;
+  $('loginErr').textContent = ''; $('loginBtn').disabled = true;
+  try { await checkPw(pw); localStorage.setItem('tr_pw', pw); $('pw').value = ''; $('login').hidden = true; render(); }
+  catch (e) { $('loginErr').textContent = e instanceof TypeError ? '通信できませんでした。電波のよい所でもう一度お試しください' : e.message; }
+  finally { $('loginBtn').disabled = false; }
+}
+$('loginBtn').onclick = doLogin;
+$('pw').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+(() => {
+  const saved = localStorage.getItem('tr_pw');
+  if (!saved) return showLogin();
+  // 保存済みなら開いたまま裏で確かめる。圏外のときはそのまま使える
+  checkPw(saved).catch(e => { if (!(e instanceof TypeError) && String(e.message).includes('パスワード')) { localStorage.removeItem('tr_pw'); showLogin(); } });
+})();
 </script>
 </body>
 </html>
