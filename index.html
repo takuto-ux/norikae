@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#004d36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="通学">
+<title>小山⇔御茶ノ水</title>
+<style>
+:root{--g:#004d36;--g2:#00704f;--bg:#f1f4f2;--card:#fff;--tx:#1b2621;--sub:#6d7c75;--line:#e2e8e4;--soft:#e8f2ed;--seg:#e2e9e5;--acc:#004d36;--org:#e8780c;--orgbg:#fdeedf;--blue:#2b6cd4;--bluebg:#e6eefb;--star:#b07d00;--starbg:#fff3c4;--r:14px}
+[data-theme=dark]{--bg:#0b1210;--card:#16201c;--tx:#e4ece8;--sub:#8fa199;--line:#24312b;--soft:#1f2e28;--seg:#0f1714;--acc:#7fdcb0;--org:#ffa957;--orgbg:#3a2614;--blue:#6aa5ff;--bluebg:#18263d;--star:#f0dc85;--starbg:#3a3313;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
+.hd{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+[data-theme=dark] .hd{background:#0f2a20}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hd h1{font-size:18px;font-weight:700}
+.tseg{display:flex;background:rgba(255,255,255,.15);border-radius:9px;padding:2px}
+.tseg button{font-size:12px;padding:5px 10px;border-radius:7px;color:rgba(255,255,255,.8)}
+.tseg button.on{background:#fff;color:var(--g)}
+[data-theme=dark] .tseg button.on{background:#0f7a55;color:#fff}
+.dir{display:flex;margin-top:12px;background:rgba(255,255,255,.15);border-radius:12px;padding:3px}
+.dir button{flex:1;padding:10px 0;border-radius:10px;font-size:15px;font-weight:700;color:rgba(255,255,255,.85)}
+.dir button.on{background:#fff;color:var(--g)}
+[data-theme=dark] .dir button.on{background:#0f7a55;color:#fff}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px 4px;flex-wrap:wrap}
+.chip{font-size:13px;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--sub)}
+.chip.on{background:var(--g2);border-color:var(--g2);color:#fff}
+.chip b{color:var(--tx);font-weight:700}
+.chip.on b{color:#fff}
+.clock{margin-left:auto;font-size:13px;color:var(--sub)}
+.clock input{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.note{margin:8px 16px 0;font-size:12px;padding:8px 12px;border-radius:10px;background:var(--starbg);color:var(--star)}
+.list{padding:8px 12px 0;display:flex;flex-direction:column;gap:10px}
+.opt{background:var(--card);border-radius:var(--r);padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:2px solid transparent}
+[data-theme=dark] .opt{box-shadow:none;border-color:var(--line)}
+.opt.rec{border-color:var(--g2)}
+[data-theme=dark] .opt.rec{border-color:#0f7a55}
+.top{display:flex;align-items:baseline;gap:10px}
+.dep{font-size:26px;font-weight:800;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.dep small{font-size:13px;font-weight:600;color:var(--sub);margin-left:3px}
+.cd{margin-left:auto;font-size:13px;font-weight:700;color:var(--acc);white-space:nowrap}
+.cd.soon{color:var(--org)}
+.tr{margin-top:2px;font-size:14px;font-weight:600}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.bd{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--acc)}
+.bd.sn{background:var(--orgbg);color:var(--org)}
+.bd.st{background:var(--starbg);color:var(--star)}
+.bd.fast{background:var(--bluebg);color:var(--blue)}
+.bd.rec{background:var(--g2);color:#fff}
+.path{margin-top:8px;font-size:13px;color:var(--sub);line-height:1.6;font-variant-numeric:tabular-nums}
+.path b{color:var(--tx)}
+.arr{margin-top:6px;display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}
+.arr b{font-size:17px}
+.empty{text-align:center;color:var(--sub);padding:30px 0;font-size:14px}
+.more{display:block;margin:12px auto 0;font-size:14px;color:var(--acc);padding:8px 16px}
+.foot{margin:16px 16px 0;font-size:11px;color:var(--sub);line-height:1.7}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="hrow"><h1>小山 ⇔ 御茶ノ水</h1>
+    <div class="tseg" id="themeSeg"><button data-th="light">ライト</button><button data-th="dark">ダーク</button></div></div>
+  <div class="dir" id="dirSeg"><button data-dir="up">小山 → 御茶ノ水</button><button data-dir="down">御茶ノ水 → 小山</button></div>
+</header>
+<div class="bar">
+  <button class="chip" id="dayBtn"></button>
+  <button class="chip" id="srcBtn" hidden></button>
+  <label class="clock"><input type="time" id="timeIn"> <button class="chip" id="nowBtn" hidden>今</button></label>
+</div>
+<div id="notes"></div>
+<div class="list" id="list"></div>
+<button class="more" id="moreBtn" hidden>もっと見る</button>
+<div class="foot" id="foot"></div>
+<script>
+const RAW = {"OY_W": "0504|普通|熱海|東京,0521|普通|平塚|東京,0531|普通|上野|-,0542|普通|小田原|東京,0549|普通|大船|新宿,0559|普通|熱海|東京,0608|普通|上野|-,0614|普通|熱海|東京,0620|普通|大船|新宿,0624|普通|国府津|東京,0629|普通|上野|-,0634|普通|大船|新宿,0640|普通|平塚|東京,0646|普通|平塚|東京,0652|普通|逗子|新宿,0703|普通|大船|新宿,0709|普通|品川|東京,0715|普通|逗子|新宿,0721|普通|上野|-,0726|普通|品川|東京,0734|普通|熱海|東京,0746|普通|熱海|東京,0803|普通|熱海|東京,0815|普通|品川|東京,0825|普通|逗子|新宿,0835|普通|熱海|東京,0845|普通|上野|-,0852|普通|逗子|新宿,0902|普通|熱海|東京,0921|普通|逗子|新宿,0935|普通|平塚|東京,0949|普通|平塚|東京,1002|快速|逗子|新宿,1007|普通|熱海|東京,1024|普通|逗子|新宿,1049|普通|平塚|東京,1101|快速|逗子|新宿,1112|普通|熱海|東京,1122|普通|逗子|新宿,1147|普通|平塚|東京,1202|快速|逗子|新宿,1207|普通|熱海|東京,1223|普通|逗子|新宿,1247|普通|平塚|東京,1301|快速|逗子|新宿,1308|普通|熱海|東京,1323|普通|逗子|新宿,1346|普通|平塚|東京,1400|快速|逗子|新宿,1405|普通|小田原|東京,1422|普通|逗子|新宿,1443|普通|伊東|東京,1501|快速|逗子|新宿,1508|普通|小田原|東京,1523|普通|逗子|新宿,1547|普通|小田原|東京,1557|普通|上野|-,1605|快速|逗子|新宿,1617|普通|熱海|東京,1622|普通|逗子|新宿,1633|普通|小田原|東京,1638|普通|国府津|東京,1648|普通|上野|-,1657|普通|国府津|東京,1704|快速|逗子|新宿,1717|普通|熱海|東京,1729|普通|逗子|新宿,1742|普通|熱海|東京,1753|普通|平塚|東京,1811|普通|小田原|東京,1822|普通|小田原|東京,1834|普通|逗子|新宿,1855|普通|大船|新宿,1908|普通|平塚|東京,1922|普通|大船|新宿,1934|普通|上野|-,1945|普通|平塚|東京,1955|普通|逗子|新宿,2008|普通|小田原|東京,2028|普通|熱海|東京,2042|普通|上野|-,2052|普通|上野|-,2104|普通|大船|新宿,2115|普通|国府津|東京,2134|普通|平塚|東京,2143|普通|上野|-,2202|普通|上野|-,2222|普通|上野|-,2247|普通|上野|-", "OY_H": "0504|普通|熱海|東京,0521|普通|平塚|東京,0531|普通|上野|-,0543|普通|小田原|東京,0548|普通|大船|新宿,0558|普通|熱海|東京,0608|普通|上野|-,0617|普通|熱海|東京,0629|普通|大船|新宿,0638|普通|小田原|東京,0648|普通|熱海|東京,0653|普通|逗子|新宿,0703|普通|小田原|東京,0717|普通|逗子|新宿,0729|普通|熱海|東京,0738|普通|小田原|東京,0746|普通|逗子|新宿,0752|普通|熱海|東京,0803|普通|品川|東京,0815|普通|熱海|東京,0825|普通|逗子|新宿,0836|普通|熱海|東京,0845|普通|上野|-,0850|普通|上野|-,0856|普通|熱海|東京,0902|快速|逗子|新宿,0917|普通|熱海|東京,0921|普通|逗子|新宿,0935|普通|平塚|東京,0949|普通|平塚|東京,1004|快速|逗子|新宿,1009|普通|熱海|東京,1024|普通|逗子|新宿,1033|普通|平塚|東京,1049|普通|平塚|東京,1101|快速|逗子|新宿,1112|普通|熱海|東京,1122|普通|逗子|新宿,1131|普通|平塚|東京,1147|普通|平塚|東京,1202|快速|逗子|新宿,1207|普通|熱海|東京,1224|普通|逗子|新宿,1245|普通|平塚|東京,1301|快速|逗子|新宿,1307|普通|熱海|東京,1323|普通|逗子|新宿,1346|普通|国府津|東京,1400|快速|逗子|新宿,1405|普通|小田原|東京,1422|普通|逗子|新宿,1444|普通|伊東|東京,1501|快速|逗子|新宿,1508|普通|小田原|東京,1525|普通|逗子|新宿,1545|普通|小田原|東京,1556|普通|伊東|東京,1605|快速|逗子|新宿,1615|普通|熱海|東京,1626|普通|逗子|新宿,1638|普通|小田原|東京,1652|普通|上野|-,1657|普通|熱海|東京,1704|快速|逗子|新宿,1718|普通|熱海|東京,1725|普通|逗子|新宿,1742|普通|熱海|東京,1757|普通|熱海|東京,1803|普通|小田原|東京,1822|普通|逗子|新宿,1830|普通|小田原|東京,1843|普通|小田原|東京,1903|普通|平塚|東京,1913|普通|大船|新宿,1929|普通|熱海|東京,1939|普通|上野|-,1945|普通|平塚|東京,1956|普通|大船|新宿,2009|普通|小田原|東京,2017|普通|逗子|新宿,2028|普通|熱海|東京,2051|普通|上野|-,2057|普通|沼津|東京,2104|普通|大船|新宿,2116|普通|国府津|東京,2135|普通|平塚|東京,2144|普通|上野|-,2202|普通|上野|-,2222|普通|上野|-,2246|普通|上野|-", "UE_W": "0510|普通|宇都宮,0532|普通|宇都宮,0546|普通|宇都宮,0608|普通|宇都宮,0659|普通|宇都宮,1720|普通|宇都宮,1819|快速ラビット|宇都宮,1835|普通|宇都宮,1856|普通|小金井,1918|快速ラビット|宇都宮,1955|普通|宇都宮,2050|普通|宇都宮,2114|普通|小金井,2204|普通|小金井,2216|普通|宇都宮,2328|普通|小金井", "UE_H": "0510|普通|宇都宮,0532|普通|小金井,0546|普通|宇都宮,0608|普通|宇都宮,0851|普通|宇都宮,1700|普通|小金井,1829|快速ラビット|宇都宮,1928|快速ラビット|宇都宮,2114|普通|小金井,2201|普通|宇都宮,2219|普通|宇都宮,2328|普通|小金井", "TK_W": "0630|普通|小金井|S,0641|快速ラビット|宇都宮,0707|普通|宇都宮,0730|普通|小金井,0737|快速ラビット|宇都宮,0747|普通|宇都宮,0802|普通|宇都宮,0817|普通|小金井,0830|普通|宇都宮,0840|普通|宇都宮,0848|普通|小金井,0911|普通|宇都宮,0931|普通|小金井,0945|普通|小金井,0959|普通|宇都宮,1019|普通|小金井,1029|普通|宇都宮,1049|普通|小金井,1109|普通|宇都宮,1149|普通|小金井,1209|普通|宇都宮,1249|普通|小金井,1309|普通|宇都宮,1349|普通|宇都宮,1409|普通|宇都宮,1449|普通|小金井,1509|普通|小金井,1549|普通|小金井,1609|普通|宇都宮,1629|普通|宇都宮,1649|普通|宇都宮,1708|普通|小金井,1742|普通|宇都宮,1751|普通|小金井,1821|普通|小金井,1841|普通|宇都宮,1858|普通|小金井,1915|普通|宇都宮,1947|普通|小金井,2006|普通|宇都宮,2021|普通|小金井|S,2029|普通|宇都宮,2049|普通|小金井,2111|普通|宇都宮,2130|普通|小金井,2145|普通|宇都宮,2220|普通|小金井,2241|普通|宇都宮,2308|普通|宇都宮,2332|普通|小金井|S", "TK_H": "0630|普通|小金井|S,0641|快速ラビット|宇都宮,0651|普通|宇都宮|S,0707|普通|宇都宮,0729|普通|小金井,0745|普通|宇都宮,0755|快速ラビット|宇都宮,0801|普通|宇都宮,0821|普通|宇都宮,0903|普通|宇都宮,0911|普通|小金井,0930|普通|宇都宮,0948|普通|小金井,0959|普通|宇都宮,1019|普通|小金井,1029|普通|宇都宮,1049|普通|小金井,1109|普通|宇都宮,1149|普通|小金井,1209|普通|宇都宮,1249|普通|小金井,1309|普通|宇都宮,1349|普通|小金井,1409|普通|宇都宮,1449|普通|小金井,1509|普通|宇都宮,1549|普通|小金井,1609|普通|小金井,1629|普通|宇都宮,1649|普通|宇都宮,1719|普通|宇都宮,1743|普通|宇都宮,1751|普通|小金井,1809|普通|小金井,1827|普通|宇都宮,1839|普通|宇都宮,1858|普通|小金井,1932|普通|宇都宮,1946|普通|小金井,2006|普通|宇都宮,2025|普通|宇都宮|S,2049|普通|宇都宮,2111|普通|宇都宮,2130|普通|小金井,2145|普通|宇都宮,2220|普通|小金井,2241|普通|宇都宮,2308|普通|宇都宮,2332|普通|小金井|S"};
+const DATA_VER = '2026年12月版（12/13取得）';
+const KAISEI = '2027-03-13';
+// --- 祝日（内閣府の祝日をもとに 2026〜2027）
+const HOL = new Set(['2026-01-01','2026-01-12','2026-02-11','2026-02-23','2026-03-20','2026-04-29','2026-05-03','2026-05-04','2026-05-05','2026-05-06','2026-07-20','2026-08-11','2026-09-21','2026-09-22','2026-09-23','2026-10-12','2026-11-03','2026-11-23',
+'2027-01-01','2027-01-11','2027-02-11','2027-02-23','2027-03-21','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23']);
+
+const parse = s => s.split(',').map(x => { const [t, ty, ds, v] = x.split('|'); return { t: +t.slice(0,2)*60 + +t.slice(2), ty, ds, v: v || '' }; });
+const T = {}; for (const k in RAW) T[k] = parse(RAW[k]);
+
+// --- 所要時間の目安（分）。公式の列車別時刻から数本を測って決めた値
+function upToTokyo(t){ return t<360?87 : t<540?90 : t<1020?89 : 86; }
+function upToUeno(t){ return t<360?78 : t<480?83 : t<1020?80 : 77; }
+function upToShinjuku(t,rapid){ return rapid?73 : t<540?84 : 80; }
+function dnFromTokyo(t,rapid){ if(rapid) return 71; return t<420?82 : t<540?88 : t<1020?91 : t<1170?90 : t<1290?85 : 81; }
+function dnFromUeno(t,rapid){ if(rapid) return 65; return dnFromTokyo(t+7,false)-7; }
+const XFER = { tokyoChuo: 14, uenoOcha: 15, shinjukuChuo: 17, ochaTokyo: 15, ochaUeno: 18 };
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const fmt = m => { m = Math.round(m); const h = Math.floor(m/60), mi = m%60; return pad(h%24)+':'+pad(mi); };
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+
+let theme = localStorage.getItem('tr_theme') || 'light';
+let dir = null, dayMode = 'auto', onlyFirst = localStorage.getItem('tr_first') === '1', fixedTime = null, showN = 6;
+
+function applyTheme(){
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name=theme-color]').content = theme==='dark' ? '#0f2a20' : '#004d36';
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th===theme));
+}
+// 日本時間の「今」。深夜3時までは前日のダイヤ扱い
+function nowJST(){ const d = new Date(Date.now() + (new Date().getTimezoneOffset()+540)*60000); return d; }
+function serviceDay(){
+  const d = nowJST(); let mins = d.getHours()*60 + d.getMinutes();
+  if (d.getHours() < 3) { d.setDate(d.getDate()-1); mins += 1440; }
+  return { d, mins };
+}
+function isHoliday(d){ const w = d.getDay(); return w===0 || w===6 || HOL.has(ymd(d)); }
+
+function buildUp(day, now){
+  const rows = T['OY_'+day].map(r => {
+    const rapid = r.ty.startsWith('快速'); let o = { dep: r.t, train: `${r.ty} ${r.ds}行`, rapid };
+    if (r.v === '東京') { const a = r.t + upToTokyo(r.t); Object.assign(o, { kind:'T', via:'東京', viaArr:a, arr:a+XFER.tokyoChuo,
+        path:`<b>東京</b> ≈${fmt(a)} 着 → 中央線快速（高尾方面）に乗り換え` }); }
+    else if (r.v === '新宿') { const a = r.t + upToShinjuku(r.t, rapid); Object.assign(o, { kind:'S', via:'新宿', viaArr:a, arr:a+XFER.shinjukuChuo,
+        path:`<b>新宿</b> ≈${fmt(a)} 着 → 中央線快速（東京行）に乗り換え` }); }
+    else { const a = r.t + upToUeno(r.t); Object.assign(o, { kind:'U', via:'上野', viaArr:a, arr:a+XFER.uenoOcha,
+        path:`<b>上野</b> ≈${fmt(a)} 着（上野止まり）→ 山手線・京浜東北線で秋葉原 → 総武線各停` }); }
+    return o;
+  }).filter(o => o.dep >= now);
+  const minArr = Math.min(...rows.slice(0, showN).map(o => o.arr));
+  rows.forEach((o,i) => { o.badges = [];
+    if (o.kind==='S') o.badges.push(['sn', o.rapid ? '湘南新宿ライン 快速' : '湘南新宿ライン']);
+    else o.badges.push(['', o.kind==='T' ? '上野東京ライン・東京経由' : '上野止まり']);
+    if (i < showN && o.arr === minArr) o.badges.push(['fast','最速']);
+  });
+  return rows;
+}
+
+function buildDown(day, now){
+  const opts = [];
+  T['UE_'+day].forEach(r => { const rapid = r.ty.startsWith('快速');
+    opts.push({ kind:'UE', board:'上野', dep: r.t - XFER.ochaUeno, viaDep: r.t, arr: r.t + dnFromUeno(r.t, rapid), train:`${r.ty} ${r.ds}行`, first:true,
+      path:`御茶ノ水 → 総武線各停で秋葉原 → 山手線・京浜東北線で<b>上野</b>（地上ホーム）<br><b>上野 ${fmt(r.t)} 発</b>（上野始発）` }); });
+  T['TK_'+day].forEach(r => { const rapid = r.ty.startsWith('快速'); const first = r.v === 'S';
+    opts.push({ kind:'TK', board:'東京', dep: r.t - XFER.ochaTokyo, viaDep: r.t, arr: r.t + dnFromTokyo(r.t, rapid), train:`${r.ty} ${r.ds}行`, first,
+      path:`御茶ノ水 → 中央線快速で<b>東京</b>（1駅）<br><b>東京 ${fmt(r.t)} 発</b>（${first ? '東京始発' : '上野東京ライン'}）` }); });
+  let rows = opts.filter(o => o.dep >= now && (!onlyFirst || o.first)).sort((a,b) => a.dep - b.dep);
+  const head = rows.slice(0, showN);
+  if (head.length) {
+    // おすすめ: 一番早く着く列車から12分以内に着くもののうち、上野始発 > 東京始発 > それ以外 の順
+    const minArr = Math.min(...head.map(o => o.arr));
+    const rank = o => o.kind==='UE' ? 0 : o.first ? 1 : 2;
+    const cand = head.filter(o => o.arr <= minArr + 12).sort((a,b) => rank(a)-rank(b) || a.dep-b.dep)[0];
+    cand.rec = true;
+  }
+  rows.forEach(o => { o.badges = [];
+    if (o.rec) o.badges.push(['rec','おすすめ']);
+    if (o.kind==='UE') o.badges.push(['st','★ 上野始発']);
+    else if (o.first) o.badges.push(['st','東京始発']);
+    else o.badges.push(['','東京から']);
+  });
+  return rows;
+}
+
+function render(){
+  applyTheme();
+  const sd = serviceDay();
+  const now = fixedTime != null ? fixedTime : sd.mins;
+  if (!dir) dir = (sd.mins % 1440) < 780 && sd.mins < 1440 ? 'up' : 'down';
+  const autoHol = isHoliday(sd.d);
+  const hol = dayMode==='auto' ? autoHol : dayMode==='hol';
+  const day = hol ? 'H' : 'W';
+  document.querySelectorAll('#dirSeg button').forEach(b => b.classList.toggle('on', b.dataset.dir===dir));
+  $('dayBtn').innerHTML = (dayMode==='auto' ? '自動：' : '') + `<b>${hol ? '土休日' : '平日'}</b>ダイヤ`;
+  $('dayBtn').classList.toggle('on', dayMode!=='auto');
+  $('srcBtn').hidden = dir !== 'down';
+  $('srcBtn').innerHTML = onlyFirst ? '<b>始発だけ</b>' : 'すべての列車';
+  $('srcBtn').classList.toggle('on', onlyFirst);
+  if (document.activeElement !== $('timeIn')) $('timeIn').value = fmt(now);
+  $('nowBtn').hidden = fixedTime == null;
+
+  const notes = [];
+  const today = ymd(sd.d);
+  if (today >= KAISEI) notes.push('2027年3月13日のダイヤ改正後です。時刻表データの更新が必要です。');
+  const md = today.slice(5);
+  if (md >= '12-29' || md <= '01-04') notes.push('年末年始は特別ダイヤの日があります。JRの案内も確認してください。');
+  $('notes').innerHTML = notes.map(n => `<div class="note">${n}</div>`).join('');
+
+  const rows = dir==='up' ? buildUp(day, now) : buildDown(day, now);
+  const shown = rows.slice(0, showN);
+  $('list').innerHTML = shown.length ? shown.map(o => card(o, now)).join('') :
+    `<div class="empty">この後の電車はありません<br>（${hol ? '土休日' : '平日'}ダイヤ）</div>`;
+  $('moreBtn').hidden = rows.length <= showN;
+  $('foot').innerHTML = `出典：JR東日本 公式時刻表（${DATA_VER}）。発車時刻は公式のとおり、<b>≈</b> の付いた着時刻と乗り換えは目安です（数分ずれることがあります）。<br>` +
+    `乗り換えの目安：東京 宇都宮線→中央線快速 約8分、上野 地上ホーム⇔御茶ノ水 約18分、新宿 約5分。` +
+    (dir==='up' ? '<br>湘南新宿ラインは東京・上野を通りません。定期券の経由によっては経路外になります。' : '');
+}
+
+function card(o, now){
+  const wait = o.dep - now;
+  const cd = wait <= 0 ? '今すぐ' : wait < 60 ? `あと${wait}分` : `あと${Math.floor(wait/60)}時間${wait%60}分`;
+  const depLabel = dir==='up' ? '<small>小山発</small>' : '<small>までに御茶ノ水を出る</small>';
+  const depTxt = dir==='up' ? fmt(o.dep) : '≈' + fmt(o.dep);
+  const arrLbl = dir==='up' ? '御茶ノ水 着' : '小山 着';
+  return `<div class="opt ${o.rec ? 'rec' : ''}">
+    <div class="top"><div class="dep">${depTxt}${depLabel}</div><div class="cd ${wait <= 10 ? 'soon' : ''}">${cd}</div></div>
+    <div class="tr">${o.train}</div>
+    <div class="badges">${o.badges.map(([c,t]) => `<span class="bd ${c}">${t}</span>`).join('')}</div>
+    <div class="path">${o.path}</div>
+    <div class="arr"><span>${arrLbl}</span><span><b>≈${fmt(o.arr)}</b>　（約${Math.round(o.arr - o.dep + (dir==='down' ? 0 : 0))}分）</span></div>
+  </div>`;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.th) { theme = b.dataset.th; localStorage.setItem('tr_theme', theme); }
+  else if (b.dataset.dir) { dir = b.dataset.dir; showN = 6; }
+  else if (b.id==='dayBtn') dayMode = dayMode==='auto' ? 'wk' : dayMode==='wk' ? 'hol' : 'auto';
+  else if (b.id==='srcBtn') { onlyFirst = !onlyFirst; localStorage.setItem('tr_first', onlyFirst ? '1' : '0'); }
+  else if (b.id==='nowBtn') fixedTime = null;
+  else if (b.id==='moreBtn') showN += 8;
+  else return;
+  render();
+});
+$('timeIn').addEventListener('change', e => {
+  const v = e.target.value; if (!v) { fixedTime = null; return render(); }
+  let m = +v.slice(0,2)*60 + +v.slice(3,5); if (m < 180) m += 1440; fixedTime = m; showN = 6; render();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+setInterval(() => { if (fixedTime == null) render(); }, 30000);
+render();
+</script>
+</body>
+</html>
