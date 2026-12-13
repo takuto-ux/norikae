@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#004d36">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="通学">
+<meta name="apple-mobile-web-app-title" content="乗り換え">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
 <title>小山⇔御茶ノ水</title>
 <style>
 :root{--g:#004d36;--g2:#00704f;--bg:#f1f4f2;--card:#fff;--tx:#1b2621;--sub:#6d7c75;--line:#e2e8e4;--soft:#e8f2ed;--seg:#e2e9e5;--acc:#004d36;--org:#e8780c;--orgbg:#fdeedf;--blue:#2b6cd4;--bluebg:#e6eefb;--star:#b07d00;--starbg:#fff3c4;--r:14px}
@@ -55,6 +57,7 @@ button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
 .path b{color:var(--tx)}
 .arr{margin-top:6px;display:flex;justify-content:space-between;font-size:14px;font-variant-numeric:tabular-nums}
 .arr b{font-size:17px}
+.sec{font-size:12px;font-weight:700;color:var(--sub);padding:6px 4px 0}
 .empty{text-align:center;color:var(--sub);padding:30px 0;font-size:14px}
 .more{display:block;margin:12px auto 0;font-size:14px;color:var(--acc);padding:8px 16px}
 .foot{margin:16px 16px 0;font-size:11px;color:var(--sub);line-height:1.7}
@@ -116,62 +119,65 @@ function serviceDay(){
 }
 function isHoliday(d){ const w = d.getDay(); return w===0 || w===6 || HOL.has(ymd(d)); }
 
-function buildUp(day, now){
-  const rows = T['OY_'+day].map(r => {
-    const rapid = r.ty.startsWith('快速'); let o = { dep: r.t, train: `${r.ty} ${r.ds}行`, rapid };
-    if (r.v === '東京') { const a = r.t + upToTokyo(r.t); Object.assign(o, { kind:'T', via:'東京', viaArr:a, arr:a+XFER.tokyoChuo,
+// 1日分（day='W'/'H'）の候補。off=0 は今日、1440 は翌日（分を足して時間軸をそろえる）
+function upOpts(day, off, sec){
+  return T['OY_'+day].map(r => {
+    const rapid = r.ty.startsWith('快速'), t = r.t + off;
+    let o = { dep: t, train: `${r.ty} ${r.ds}行`, rapid, sec };
+    if (r.v === '東京') { const a = t + upToTokyo(r.t); Object.assign(o, { kind:'T', arr:a+XFER.tokyoChuo,
         path:`<b>東京</b> ≈${fmt(a)} 着 → 中央線快速（高尾方面）に乗り換え` }); }
-    else if (r.v === '新宿') { const a = r.t + upToShinjuku(r.t, rapid); Object.assign(o, { kind:'S', via:'新宿', viaArr:a, arr:a+XFER.shinjukuChuo,
+    else if (r.v === '新宿') { const a = t + upToShinjuku(r.t, rapid); Object.assign(o, { kind:'S', arr:a+XFER.shinjukuChuo,
         path:`<b>新宿</b> ≈${fmt(a)} 着 → 中央線快速（東京行）に乗り換え` }); }
-    else { const a = r.t + upToUeno(r.t); Object.assign(o, { kind:'U', via:'上野', viaArr:a, arr:a+XFER.uenoOcha,
+    else { const a = t + upToUeno(r.t); Object.assign(o, { kind:'U', arr:a+XFER.uenoOcha,
         path:`<b>上野</b> ≈${fmt(a)} 着（上野止まり）→ 山手線・京浜東北線で秋葉原 → 総武線各停` }); }
     return o;
-  }).filter(o => o.dep >= now);
-  const minArr = Math.min(...rows.slice(0, showN).map(o => o.arr));
-  rows.forEach((o,i) => { o.badges = [];
-    if (o.kind==='S') o.badges.push(['sn', o.rapid ? '湘南新宿ライン 快速' : '湘南新宿ライン']);
-    else o.badges.push(['', o.kind==='T' ? '上野東京ライン・東京経由' : '上野止まり']);
-    if (i < showN && o.arr === minArr) o.badges.push(['fast','最速']);
   });
-  return rows;
 }
-
-function buildDown(day, now){
+function downOpts(day, off, sec){
   const opts = [];
-  T['UE_'+day].forEach(r => { const rapid = r.ty.startsWith('快速');
-    opts.push({ kind:'UE', board:'上野', dep: r.t - XFER.ochaUeno, viaDep: r.t, arr: r.t + dnFromUeno(r.t, rapid), train:`${r.ty} ${r.ds}行`, first:true,
-      path:`御茶ノ水 → 総武線各停で秋葉原 → 山手線・京浜東北線で<b>上野</b>（地上ホーム）<br><b>上野 ${fmt(r.t)} 発</b>（上野始発）` }); });
-  T['TK_'+day].forEach(r => { const rapid = r.ty.startsWith('快速'); const first = r.v === 'S';
-    opts.push({ kind:'TK', board:'東京', dep: r.t - XFER.ochaTokyo, viaDep: r.t, arr: r.t + dnFromTokyo(r.t, rapid), train:`${r.ty} ${r.ds}行`, first,
-      path:`御茶ノ水 → 中央線快速で<b>東京</b>（1駅）<br><b>東京 ${fmt(r.t)} 発</b>（${first ? '東京始発' : '上野東京ライン'}）` }); });
-  let rows = opts.filter(o => o.dep >= now && (!onlyFirst || o.first)).sort((a,b) => a.dep - b.dep);
+  T['UE_'+day].forEach(r => { const rapid = r.ty.startsWith('快速'), t = r.t + off;
+    opts.push({ kind:'UE', dep: t - XFER.ochaUeno, arr: t + dnFromUeno(r.t, rapid), train:`${r.ty} ${r.ds}行`, first:true, sec,
+      path:`御茶ノ水 → 総武線各停で秋葉原 → 山手線・京浜東北線で<b>上野</b>（地上ホーム）<br><b>上野 ${fmt(t)} 発</b>（上野始発）` }); });
+  T['TK_'+day].forEach(r => { const rapid = r.ty.startsWith('快速'), t = r.t + off, first = r.v === 'S';
+    opts.push({ kind:'TK', dep: t - XFER.ochaTokyo, arr: t + dnFromTokyo(r.t, rapid), train:`${r.ty} ${r.ds}行`, first, sec,
+      path:`御茶ノ水 → 中央線快速で<b>東京</b>（1駅）<br><b>東京 ${fmt(t)} 発</b>（${first ? '東京始発' : '上野東京ライン'}）` }); });
+  return opts;
+}
+function mark(rows){
   const head = rows.slice(0, showN);
-  if (head.length) {
+  if (!head.length) return rows;
+  const minArr = Math.min(...head.map(o => o.arr));
+  if (dir==='up') {
+    rows.forEach(o => { o.badges = [];
+      if (o.kind==='S') o.badges.push(['sn', o.rapid ? '湘南新宿ライン 快速' : '湘南新宿ライン']);
+      else o.badges.push(['', o.kind==='T' ? '上野東京ライン・東京経由' : '上野止まり']); });
+    head.filter(o => o.arr === minArr).forEach(o => o.badges.push(['fast','最速']));
+  } else {
     // おすすめ: 一番早く着く列車から12分以内に着くもののうち、上野始発 > 東京始発 > それ以外 の順
-    const minArr = Math.min(...head.map(o => o.arr));
     const rank = o => o.kind==='UE' ? 0 : o.first ? 1 : 2;
-    const cand = head.filter(o => o.arr <= minArr + 12).sort((a,b) => rank(a)-rank(b) || a.dep-b.dep)[0];
-    cand.rec = true;
+    head.filter(o => o.arr <= minArr + 12).sort((a,b) => rank(a)-rank(b) || a.dep-b.dep)[0].rec = true;
+    rows.forEach(o => { o.badges = [];
+      if (o.rec) o.badges.push(['rec','おすすめ']);
+      if (o.kind==='UE') o.badges.push(['st','★ 上野始発']);
+      else if (o.first) o.badges.push(['st','東京始発']);
+      else o.badges.push(['','東京から']); });
   }
-  rows.forEach(o => { o.badges = [];
-    if (o.rec) o.badges.push(['rec','おすすめ']);
-    if (o.kind==='UE') o.badges.push(['st','★ 上野始発']);
-    else if (o.first) o.badges.push(['st','東京始発']);
-    else o.badges.push(['','東京から']);
-  });
   return rows;
 }
+const WD = '日月火水木金土';
+function dayType(d){ return dayMode==='auto' ? (isHoliday(d) ? 'H' : 'W') : dayMode==='hol' ? 'H' : 'W'; }
+function secLabel(d, day, isNext){ return `${isNext ? '翌日 ' : ''}${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）${day==='H' ? '土休日' : '平日'}ダイヤ`; }
 
 function render(){
   applyTheme();
   const sd = serviceDay();
   const now = fixedTime != null ? fixedTime : sd.mins;
   if (!dir) dir = (sd.mins % 1440) < 780 && sd.mins < 1440 ? 'up' : 'down';
-  const autoHol = isHoliday(sd.d);
-  const hol = dayMode==='auto' ? autoHol : dayMode==='hol';
-  const day = hol ? 'H' : 'W';
+  const d1 = sd.d, d2 = new Date(d1); d2.setDate(d2.getDate()+1);
+  const day1 = dayType(d1), day2 = dayType(d2);
+  const s1 = secLabel(d1, day1, false), s2 = secLabel(d2, day2, true);
   document.querySelectorAll('#dirSeg button').forEach(b => b.classList.toggle('on', b.dataset.dir===dir));
-  $('dayBtn').innerHTML = (dayMode==='auto' ? '自動：' : '') + `<b>${hol ? '土休日' : '平日'}</b>ダイヤ`;
+  $('dayBtn').innerHTML = dayMode==='auto' ? 'ダイヤ：<b>自動</b>' : `<b>${dayMode==='hol' ? '土休日' : '平日'}</b>ダイヤに固定`;
   $('dayBtn').classList.toggle('on', dayMode!=='auto');
   $('srcBtn').hidden = dir !== 'down';
   $('srcBtn').innerHTML = onlyFirst ? '<b>始発だけ</b>' : 'すべての列車';
@@ -180,16 +186,22 @@ function render(){
   $('nowBtn').hidden = fixedTime == null;
 
   const notes = [];
-  const today = ymd(sd.d);
+  const today = ymd(d1);
   if (today >= KAISEI) notes.push('2027年3月13日のダイヤ改正後です。時刻表データの更新が必要です。');
   const md = today.slice(5);
   if (md >= '12-29' || md <= '01-04') notes.push('年末年始は特別ダイヤの日があります。JRの案内も確認してください。');
   $('notes').innerHTML = notes.map(n => `<div class="note">${n}</div>`).join('');
 
-  const rows = dir==='up' ? buildUp(day, now) : buildDown(day, now);
+  // 今日の残り＋翌日の始発から。終電後でも翌朝の始発が出る
+  const build = dir==='up' ? upOpts : downOpts;
+  let rows = build(day1, 0, s1).concat(build(day2, 1440, s2))
+    .filter(o => o.dep >= now && (dir==='up' || !onlyFirst || o.first)).sort((a,b) => a.dep - b.dep);
+  rows = mark(rows);
   const shown = rows.slice(0, showN);
-  $('list').innerHTML = shown.length ? shown.map(o => card(o, now)).join('') :
-    `<div class="empty">この後の電車はありません<br>（${hol ? '土休日' : '平日'}ダイヤ）</div>`;
+  let html = '', cur = null;
+  if (shown.length && shown[0].sec !== s1) html += `<div class="sec">${s1}：この後の電車はありません</div>`;
+  shown.forEach(o => { if (o.sec !== cur) { cur = o.sec; html += `<div class="sec">${o.sec}</div>`; } html += card(o, now); });
+  $('list').innerHTML = html || '<div class="empty">表示できる電車がありません</div>';
   $('moreBtn').hidden = rows.length <= showN;
   $('foot').innerHTML = `出典：JR東日本 公式時刻表（${DATA_VER}）。発車時刻は公式のとおり、<b>≈</b> の付いた着時刻と乗り換えは目安です（数分ずれることがあります）。<br>` +
     `乗り換えの目安：東京 宇都宮線→中央線快速 約8分、上野 地上ホーム⇔御茶ノ水 約18分、新宿 約5分。` +
