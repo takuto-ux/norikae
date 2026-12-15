@@ -137,8 +137,9 @@ const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 let theme = localStorage.getItem('tr_theme') || 'light';
 let dir = null, dayMode = 'auto', onlyFirst = localStorage.getItem('tr_first') === '1', fixedTime = null, showN = 6;
 
-// --- 運行情報（JR東日本の運行情報ページを、自分専用の Apps Script 経由で読む。gas/traininfo.gs）
-const TRAIN_URL_DEFAULT = '';
+// --- 運行情報（JR東日本の運行情報ページを、ホーム（総合アプリ）の Apps Script 経由で読む。action:'traininfo'）
+// 別に立てた Apps Script（gas/traininfo.gs）を使うときは、その URL を localStorage の tr_ti_url に入れる
+const TRAIN_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbyneO0PTbsJxVkxkdGW8Rm7K_ppM93TPqB5yoaD7_VilyhSKEBJ0QmsvtY3ZFvdqSdD/exec';
 const TI_PAGE = 'https://traininfo.jreast.co.jp/train_info/kanto.aspx';
 const TI_LINES = [['utsunomiya','宇都宮線'],['uenotokyo','上野東京ライン'],['shonan','湘南新宿ライン'],['chuo','中央線快速'],['yamanote','山手線'],['keihin','京浜東北線'],['sobu','総武線各停']];
 const TI_ROUTE = { T:['uenotokyo','utsunomiya','chuo'], S:['shonan','chuo'], U:['utsunomiya','yamanote','keihin','sobu'],
@@ -156,8 +157,10 @@ async function loadTI(force){
   try {
     const res = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'traininfo', pass: pw }) });
     const j = await res.json();
-    if (!j.ok) throw new Error(j.error || '読めませんでした');
-    ti = { state:'ok', data:j, at:Date.now() };
+    const d = j && j.data && j.data.lines ? j.data : j;   // ホームのサーバーは {ok, data:{…}} で返す
+    if (!j.ok) throw new Error(j.error==='unknown action' ? 'サーバーの更新待ちです' : j.error==='auth' ? 'パスワードが違います' : (j.error || '読めませんでした'));
+    if (!d.ok) throw new Error(d.error || '読めませんでした');
+    ti = { state:'ok', data:d, at:Date.now() };
   } catch (e) { ti = { state:'err', data:ti.data, at:Date.now(), msg: e instanceof TypeError ? '通信できませんでした' : e.message }; }
   render();
 }
