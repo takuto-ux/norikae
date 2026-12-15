@@ -159,9 +159,9 @@ async function loadTI(force){
     const j = await res.json();
     const d = j && j.data && j.data.lines ? j.data : j;   // ホームのサーバーは {ok, data:{…}} で返す
     if (!j.ok) throw new Error(j.error==='unknown action' ? 'サーバーの更新待ちです' : j.error==='auth' ? 'パスワードが違います' : (j.error || '読めませんでした'));
-    if (!d.ok) throw new Error(d.error || '読めませんでした');
+    if (!d.ok) throw new Error(/HTTP 403/.test(d.error || '') ? 'JRのサイトが自動での読み取りを受け付けていません' : (d.error || '読めませんでした'));
     ti = { state:'ok', data:d, at:Date.now() };
-  } catch (e) { ti = { state:'err', data:ti.data, at:Date.now(), msg: e instanceof TypeError ? '通信できませんでした' : e.message }; }
+  } catch (e) { ti = { state:'err', data:ti.data, at:Date.now(), msg: e instanceof TypeError ? '通信できませんでした' : String(e.message).replace(/^運行情報を/, '') }; }
   render();
 }
 function renderTI(){
@@ -173,7 +173,7 @@ function renderTI(){
   const d = ti.data;
   if (!d) {
     el.classList.add('off');
-    const msg = ti.state==='err' ? `読めませんでした（${esc(ti.msg)}）` : '確認しています…';
+    const msg = ti.state==='err' ? esc(ti.msg) : '確認しています…';
     el.innerHTML = `<button class="row" id="tiBtn"><span class="dot"></span><span class="lbl">運行情報</span><span>${msg}</span><span class="asof">${ti.state==='err' ? 'タップで再読み込み' : ''}</span></button>` + (ti.state==='err' ? link : '');
     return;
   }
