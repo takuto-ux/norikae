@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="lock">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,11 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="乗り換え">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-512.png">
-<title>小山⇔御茶ノ水</title>
+<title>乗り換え</title>
 <style>
 :root{--g:#004d36;--g2:#00704f;--bg:#f1f4f2;--card:#fff;--tx:#1b2621;--sub:#6d7c75;--line:#e2e8e4;--soft:#e8f2ed;--seg:#e2e9e5;--acc:#004d36;--org:#e8780c;--orgbg:#fdeedf;--blue:#2b6cd4;--bluebg:#e6eefb;--star:#b07d00;--starbg:#fff3c4;--r:14px}
 [data-theme=dark]{--bg:#0b1210;--card:#16201c;--tx:#e4ece8;--sub:#8fa199;--line:#24312b;--soft:#1f2e28;--seg:#0f1714;--acc:#7fdcb0;--org:#ffa957;--orgbg:#3a2614;--blue:#6aa5ff;--bluebg:#18263d;--star:#f0dc85;--starbg:#3a3313;color-scheme:dark}
 [hidden]{display:none!important}
+/* ログインするまでは駅名と時刻表を出さない */
+.lock .hd,.lock .bar,.lock #notes,.lock #ti,.lock #list,.lock #moreBtn,.lock #foot{display:none!important}
 .login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .login .box{background:var(--card);border-radius:18px;padding:24px 20px;width:100%;max-width:340px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
 .login .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--acc)}
@@ -96,7 +98,7 @@ button{font:inherit;background:none;border:0;color:inherit;cursor:pointer}
 <section class="login" id="login" hidden>
   <div class="box">
     <span class="pill">NORIKAE</span>
-    <div style="margin-top:14px;font-weight:700">小山⇔御茶ノ水</div>
+    <div style="margin-top:14px;font-weight:700">乗り換え</div>
     <div style="margin-top:4px;color:var(--sub);font-size:14px">パスワードを入力してください</div>
     <input id="pw" type="password" placeholder="パスワード" autocomplete="current-password">
     <div id="loginErr"></div>
@@ -369,11 +371,11 @@ async function checkPw(pw){
   const j = await res.json();
   if (!j.ok) throw new Error(j.error || 'パスワードが違います');
 }
-function showLogin(){ $('login').hidden = false; setTimeout(() => $('pw').focus(), 50); }
+function showLogin(){ document.documentElement.classList.add('lock'); $('login').hidden = false; setTimeout(() => $('pw').focus(), 50); }
 async function doLogin(){
   const pw = $('pw').value; if (!pw) return;
   $('loginErr').textContent = ''; $('loginBtn').disabled = true;
-  try { await checkPw(pw); localStorage.setItem('tr_pw', pw); $('pw').value = ''; $('login').hidden = true; render(); loadTI(true); }
+  try { await checkPw(pw); localStorage.setItem('tr_pw', pw); $('pw').value = ''; $('login').hidden = true; document.documentElement.classList.remove('lock'); render(); loadTI(true); }
   catch (e) { $('loginErr').textContent = e instanceof TypeError ? '通信できませんでした。電波のよい所でもう一度お試しください' : e.message; }
   finally { $('loginBtn').disabled = false; }
 }
@@ -382,6 +384,7 @@ $('pw').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
 (() => {
   const saved = localStorage.getItem('tr_pw');
   if (!saved) return showLogin();
+  document.documentElement.classList.remove('lock');
   loadTI(true);
   // 保存済みなら開いたまま裏で確かめる。圏外のときはそのまま使える
   checkPw(saved).catch(e => { if (!(e instanceof TypeError) && String(e.message).includes('パスワード')) { localStorage.removeItem('tr_pw'); showLogin(); } });
